@@ -12,18 +12,20 @@ class LidarMonitor(Node):
     def __init__(self):
         super().__init__('lidar_monitor')
 
-        self.scan_data = None
-        self.last_position = None
-        self.total_distance = 0.0
+        self.scan_data = None # Zuletzt empfangene Lidar-Messwerte
+        self.last_position = None # Vorherige Position des Roboters
+        self.total_distance = 0.0 # Insgesamt gefahrene Strecke
 
-        self.declare_parameter('scan_topic', '/scan')
-        self.declare_parameter('odom_topic', '/odom')
-        self.declare_parameter('update_rate', 5.0)
+        self.declare_parameter('scan_topic', '/scan') # Woher die Lidar Datei kommt
+        self.declare_parameter('odom_topic', '/odom') # Woher die Positionsdaten kommen
+        self.declare_parameter('update_rate', 5.0) # Wie oft die Anzeige pro Sek. aktulisiert wird
 
+        # Zuvor Definierte Parameter auslesen und als lokale Variablen speichern
         scan_topic = self.get_parameter('scan_topic').value
         odom_topic = self.get_parameter('odom_topic').value
         update_rate = self.get_parameter('update_rate').value
 
+        # Ueberprufen ob die aktulisierung gueltig ist, sie darf nicht kleiner als 0 sein
         if update_rate <= 0:
             raise ValueError('update_rate muss positiv sein')
 
@@ -51,9 +53,11 @@ class LidarMonitor(Node):
 
         self.get_logger().info('Lidar Monitor gestartet')
 
+    # Lidar Daten empfangen
     def scan_callback(self, msg):
         self.scan_data = msg
 
+    # gefahrene Strecke berechnen
     def odom_callback(self, msg):
 
         x = msg.pose.pose.position.x
@@ -75,6 +79,7 @@ class LidarMonitor(Node):
 
         self.last_position = (x, y)
 
+    # Ausgabe in einem Format sauber ausgeben
     def format_distance(self, distance):
 
         if math.isinf(distance):
