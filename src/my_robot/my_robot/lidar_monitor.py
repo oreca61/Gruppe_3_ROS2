@@ -1,10 +1,11 @@
-import math
 import rclpy
+import math
 
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
 from nav_msgs.msg import Odometry
+import os
 
 
 class LidarMonitor(Node):
@@ -12,188 +13,126 @@ class LidarMonitor(Node):
     def __init__(self):
         super().__init__('lidar_monitor')
 
-        self.scan_data = None # Zuletzt empfangene Lidar-Messwerte
-        self.last_position = None # Vorherige Position des Roboters
-        self.total_distance = 0.0 # Insgesamt gefahrene Strecke
-
-        self.declare_parameter('scan_topic', '/scan') # Woher die Lidar Datei kommt
-        self.declare_parameter('odom_topic', '/odom') # Woher die Positionsdaten kommen
-        self.declare_parameter('update_rate', 5.0) # Wie oft die Anzeige pro Sek. aktulisiert wird
-
-        # Zuvor Definierte Parameter auslesen und als lokale Variablen speichern
-        scan_topic = self.get_parameter('scan_topic').value
-        odom_topic = self.get_parameter('odom_topic').value
-        update_rate = self.get_parameter('update_rate').value
-
-        # Ueberprufen ob die aktulisierung gueltig ist, sie darf nicht kleiner als 0 sein
-        if update_rate <= 0:
-            raise ValueError('update_rate muss positiv sein')
-
-        # Lidar-Daten empfangen
-        self.scan_sub = self.create_subscription(
-            LaserScan,
-            scan_topic,
-            self.scan_callback,
-            qos_profile_sensor_data
-        )
+        # Empfängt die Lidar Daten 
+        self.scan_sub = self.create_subscription(LaserScan, '/scan', self.scan_callback, qos_profile_sensor_data)
 
         # Positionsdaten empfangen
-        self.odom_sub = self.create_subscription(
-            Odometry,
-            odom_topic,
-            self.odom_callback,
-            qos_profile_sensor_data
-        )
+        self.odom_sub = self.create_subscription(Odometry, '/odom', self.odom_callback, 10)
 
-        # Terminal regelmaessig aktualisieren
-        self.timer = self.create_timer(
-            1.0 / update_rate,
-            self.display_data
-        )
+        self.last_position = None  # Vorherige Position, am Anfang unbekannt
+        self.distance = 0.0 # Insgesamt gefahrene Strecke in Metern
 
-        self.get_logger().info('Lidar Monitor gestartet')
-
-    # Lidar Daten empfangen
     def scan_callback(self, msg):
-        self.scan_data = msg
-
-    # gefahrene Strecke berechnen
-    def odom_callback(self, msg):
-
-        x = msg.pose.pose.position.x
-        y = msg.pose.pose.position.y
-
-        if not math.isfinite(x) or not math.isfinite(y):
-            return
-
-        if self.last_position is not None:
-
-            old_x, old_y = self.last_position
-
-            distance = math.hypot(
-                x - old_x,
-                y - old_y
-            )
-
-            self.total_distance += distance
-
-        self.last_position = (x, y)
-
-    # Ausgabe in einem Format sauber ausgeben
-    def format_distance(self, distance):
-
-        if math.isinf(distance):
-            return 'Keine Messung'
-
-        return f'{distance:.2f} m'
-
-    def display_data(self):
-
-        # Terminal leeren
-        print('\033[2J\033[H', end='')
-
-        print('========== LIDAR MONITOR ==========')
-
-        if self.scan_data is None:
-            print('Warte auf Lidar-Daten ...', flush=True)
-            return
-
-        scan = self.scan_data
-
+        # Bei jedem neuen Antrag werden die leeren listen erstellen 
         valid_points = []
+        front = []
+        left = []
+        back = []
+        right = []
 
-        sectors = {
-            'Vorne': math.inf,
-            'Links': math.inf,
-            'Hinten': math.inf,
-            'Rechts': math.inf
-        }
+        # Alle Lidar-Messungen durchgehen
+        for i in range(len(msg.ranges)):
+            distance = msg.ranges[i]
 
-        for i, distance in enumerate(scan.ranges):
+            # Berechnet den Winkel des aktuellen Messpunktes 
+            angle = msg.angle_min + i * msg.angle_increment
+            # Wandelt den Winkel von Radiant in Grad um.
+            angle = math.degrees(angle)
+            
+            # Bringt den Winkel im Bereich von -180 und 180
+            angle = (angle + 180) % 360 - 180
 
-            # Ungueltige Messwerte ignorieren
+            #  Uebersprint unnätige Messwerte 
             if not math.isfinite(distance):
                 continue
 
-            if not scan.range_min <= distance <= scan.range_max:
+            # Uebersprint die Messerte die ausserhalb des Zahlenbereichs liegen 
+            if not msg.range_min <= distance <= msg.range_max:
                 continue
 
-            angle = scan.angle_min + i * scan.angle_increment
+            # Gültige Messpunkte mit Winkel speichern
+            valid_points.append((distance, angle))
 
-            angle_deg = math.degrees(angle)
+            # Messpunkte den Richtungen zuordnen
+            if -45 <= angle < 45:
+                front.append(distance)
 
-            # Winkel auf -180 bis +180 Grad bringen
-            angle_deg = (angle_deg + 180) % 360 - 180
+            elif 45 <= angle < 135:
+                left.append(distance)
 
-            valid_points.append((distance, angle_deg))
-
-            if -45 <= angle_deg < 45:
-                sector = 'Vorne'
-
-            elif 45 <= angle_deg < 135:
-                sector = 'Links'
-
-            elif -135 <= angle_deg < -45:
-                sector = 'Rechts'
+            elif -135 <= angle < -45:
+                right.append(distance)
 
             else:
-                sector = 'Hinten'
+                back.append(distance)
 
-            sectors[sector] = min(
-                sectors[sector],
-                distance
-            )
+        # Terminal leeren um die Daten zu aktulisieren 
+        os.system("clear")
 
-        print(f'Gueltige Messpunkte: {len(valid_points)}'
-              f' / {len(scan.ranges)}')
+        # Nur die gültigen Messpunkte werden ausgegeben 
+        print("Gültige Messpunkte:", len(valid_points))
 
+        
         if valid_points:
+            distance, angle = min(valid_points) # Sucht den Messpunkt mit der kleinsten Entfernung
+            print("Nächstes Objekt:", round(distance, 2), "m")
+            print("Winkel:", round(angle, 1), "°")
+        else:
+            print("Kein gültiger Messpunkt")
 
-            nearest = min(
-                valid_points,
-                key=lambda point: point[0]
-            )
+        # Kleinsten Abstand pro Richtung ausgeben
+        print("Vorne:", self.format_distance(front))
+        print("Links:", self.format_distance(left))
+        print("Hinten:", self.format_distance(back))
+        print("Rechts:", self.format_distance(right))
 
-            print(f'Naechstes Objekt: {nearest[0]:.2f} m')
-            print(f'Winkel: {nearest[1]:.1f} Grad')
+        # Gefahrene Strecke ausgeben
+        print("Gefahren:", round(self.distance, 2), "m")
+    
+    # Funktion zur Berechnung des kleinsten Abstands 
+    def format_distance(self, distances):
+
+        
+        if distances:
+            return str(round(min(distances), 2)) + " m"
 
         else:
-            print('Keine gueltigen Messpunkte')
+            return "Keine Messung"
 
-        print('\nAbstaende:')
+    # die gefahrene Strecke ausrechnen 
+    def odom_callback(self, msg):
 
-        for direction, distance in sectors.items():
+        # Aktuelle Position des Robotss
+        x = msg.pose.pose.position.x
+        y = msg.pose.pose.position.y
 
-            print(
-                f'{direction}: '
-                f'{self.format_distance(distance)}'
-            )
+        # Gefahrene Strecke seit der letzten Messung berechnen
+        if self.last_position is not None:
+            # Berechnt den Unterschied zur vorgerigen Position des Roboters
+            dx = x - self.last_position[0]
+            dy = y - self.last_position[1]
 
-        if self.last_position is None:
-            print('\nWarte auf Odometrie-Daten ...', flush=True)
-        else:
-            print(f'\nGefahrene Strecke: '
-                  f'{self.total_distance:.2f} m', flush=True)
+            # Berechnt die Entfernung zwischen der alten und neuen Positon 
+            self.distance += math.hypot(dx, dy)
+
+        # Aktuelle Position speichern
+        self.last_position = (x, y)
 
 
 def main(args=None):
-
+    # Haptfunktion des Programmes starten 
     rclpy.init(args=args)
-    node = None
 
+    node = LidarMonitor()
+
+    # Hält den node am laufen 
     try:
-        node = LidarMonitor()
         rclpy.spin(node)
-
     except KeyboardInterrupt:
         pass
-
     finally:
-        if node is not None:
-            node.destroy_node()
-
-        if rclpy.ok():
-            rclpy.shutdown()
+        node.destroy_node()
+        rclpy.try_shutdown()
 
 
 if __name__ == '__main__':
