@@ -56,3 +56,28 @@ class Keyboard(Node):
             self.percent = 10
 
         self.print_speed()
+
+        self.lin_dir = 0
+        self.ang_dir = 0
+        self.last_key_time = 0.0
+
+    def move(self, lin_dir, ang_dir):
+        self.lin_dir = lin_dir
+        self.ang_dir = ang_dir
+        self.last_key_time = time.monotonic()
+
+    def stop(self):
+        self.lin_dir = 0
+        self.ang_dir = 0
+
+    def publish_twist(self):
+        if time.monotonic() - self.last_key_time > KEY_TIMEOUT:
+            self.stop()
+
+        lin, ang = self.current_speed()
+
+        msg = Twist()
+        msg.linear.x = float(self.lin_dir * lin)
+        msg.angular.z = float(self.ang_dir * ang)
+
+        self.pub.publish(msg)
