@@ -22,13 +22,13 @@ Team: Talha Zengin, Kenan Pipic, Emir Alici, Muhammet  · Stand: 31.12.2026
 
 ### Topics
 
-| Topic | Typ | Von → nach | 
+| Topic | Typ | Von → nach |
 | --- | --- | --- |
-| `/cmd_vel_key` | `geometry_msgs/Twist` | Tastatur → `motor_controller` |
-| `/scan` | `sensor_msgs/LaserScan` | Lidar → `motor_controller`, `slam_toolbox`, `lidar_monitor`
-| `/cmd_vel` | `geometry_msgs/TwistStamped` | `motor_controller` → Antrieb | 
-| `/map` | `nav_msgs/OccupancyGrid` | `slam_toolbox` → `SLAM` | 
-| `/tf`, `/tf_static` | `tf2_msgs/TFMessage` | Roboter, `slam_toolbox` → alle |
+| `/cmd_vel_key` | `geometry_msgs/Twist` | `keyboard_teleop` → `motor_controller` |
+| `/scan` | `sensor_msgs/LaserScan` | Lidar → `motor_controller`, `slam_toolbox`, `lidar_monitor` |
+| `/cmd_vel` | `geometry_msgs/TwistStamped` | `motor_controller` → Antrieb |
+| `/map` | `nav_msgs/OccupancyGrid` | `slam_toolbox` → `SLAM` |
+| `/tf`, `/tf_static` | `tf2_msgs/TFMessage` | Roboter, `slam_toolbox` → `slam_toolbox`, RViz |
 | `/odom` | `nav_msgs/Odometry` | Roboter → `lidar_monitor` |
 | `/camera/image_raw` | `sensor_msgs/Image` | Kamera → `camera_viewer` |
 
@@ -48,7 +48,7 @@ Team: Talha Zengin, Kenan Pipic, Emir Alici, Muhammet  · Stand: 31.12.2026
 
 ### TF-Frames
 
-# 0 Ahnung Was er mein
+--
 
 ## 3. API des Backends
 
@@ -62,11 +62,11 @@ Team: Talha Zengin, Kenan Pipic, Emir Alici, Muhammet  · Stand: 31.12.2026
 
 ### SLAM-Konfiguration
 
-Da Wir am Anfang sind können Wir diese Frage nicht beantworten.
+Das eigendliche SLAM wird von der Toolbox übernommen
 
 ### Loop Closure
 
-Da Wir am Anfang sind können Wir diese Frage nicht beantworten.
+Das befindet sich im Toolbox.
 
 
 
@@ -75,10 +75,11 @@ Da Wir am Anfang sind können Wir diese Frage nicht beantworten.
 
 | Nr. | Test und erwartetes Ergebnis | Simulation: Datum, Ergebnis |
 | --- | --- | --- | 
-| T1 | Beide Nodes starten ohne Fehler | 17.11 ERFOLG |  |
+| T1 | Beide Lidar  und Motorstrg Nodes starten ohne Fehler | 17.11 ERFOLG |  
 | T2 | Vorwärts, rückwärts und Drehen folgen der Tastatur | 17.11 ERFOLG | 
-| T3 | Vor Hindernis (< 0,25 m) kein Vorwärtsfahren | 17.11 FEHLGESCHLAGEN |  
-| T4 | Vor Hindernis sind Drehen und Rückwärtsfahren möglich | 17.11 ERFOLG |  
+| T3 | Vor Hindernis sind Drehen und Rückwärtsfahren möglich | 17.11 ERFOLG |  
+| T4 | Lidar gibt richtige Daten aus | 01.01 ERFOLG |  
+| T5 | Hinderniss-stop bei Motorstrg funtioniert | 01.01 ERFOLG |    
 
 
 ## 6. Aufgabenverteilung
@@ -94,7 +95,7 @@ Da Wir am Anfang sind können Wir diese Frage nicht beantworten.
 
 ### Was hat funktioniert?
 
-# Kenan bitte das ausfüllen
+Motorstrg, Lidar funktionieren genau wie sie sollten
 
 ### Was hat nicht funktioniert?
 1.
@@ -110,12 +111,17 @@ Da Wir am Anfang sind können Wir diese Frage nicht beantworten.
     **Lösung**:
     Von vorne Angefangen und gefixt
 
+3. **Fehler**:
+    Simulation funktioniert nicht 
+
+    **Lösung**:
+    Von neu installiert mit hilfen von KI
+
 ### Was würden wir verbessern?
 
 + Bei SLAM.py statt 30 sek immer nach veränderungen nachzuschauen es so zu sagen "Abonieren" ohne dass man in einem intervall es kontollieren muss
 
 ## 8. Bekannte Fehler im aktuellen Code
 
-# Kenan Teste es aus oder erkläre mal wie man es austetst
-
++ --
 
