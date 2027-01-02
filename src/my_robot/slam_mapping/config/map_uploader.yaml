@@ -1,0 +1,5 @@
+# Parameter für den map_uploader (Verbindung zum Backend / zur Datenbank)
+
+map_uploader:
+  ros__parameters:
+    # WIP
