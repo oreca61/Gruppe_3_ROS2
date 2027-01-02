@@ -81,3 +81,41 @@ class Keyboard(Node):
         msg.angular.z = float(self.ang_dir * ang)
 
         self.pub.publish(msg)
+
+        def print_instructions(self):
+            print('Pfeiltasten: fahren | +/-: Tempo | Leertaste: Stopp | q: Ende')
+
+        def handle_key(self):
+            fd = sys.stdin.fileno()
+            old = termios.tcgetattr(fd)
+
+            try:
+                tty.setcbreak(fd)
+
+                while rclpy.ok():
+                    rclpy.spin_once(self, timeout_sec=0.0)
+
+                    if select.select([fd], [], [], 0.05)[0]:
+                        data = os.read(fd, 32).decode(errors='ignore')
+
+                        if data.endswith('\x1b[A'):
+                            self.move(1, 0)
+                        elif data.endswith('\x1b[B'):
+                            self.move(-1, 0)
+                        elif data.endswith('\x1b[D'):
+                            self.move(0, 1)
+                        elif data.endswith('\x1b[C'):
+                            self.move(0, -1)
+                        elif data.endswith(' '):
+                            self.stop()
+                            self.get_logger().info('Stopp')
+                        elif data.endswith('+'):
+                            self.change_speed(10)
+                        elif data.endswith('-'):
+                            self.change_speed(-10)
+                        elif data.endswith('q'):
+                            break
+
+            finally:
+                self.pub.publish(Twist())
+                termios.tcsetattr(fd, termios.TCSADRAIN, old)
