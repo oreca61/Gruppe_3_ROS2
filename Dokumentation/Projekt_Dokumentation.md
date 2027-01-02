@@ -16,9 +16,9 @@ Team: Talha Zengin, Kenan Pipic, Emir Alici, Muhammet  · Stand: 31.12.2026
 | `motor_controller` | `Motorstrg.py` | Begrenzt Fahrbefehle, stoppt bei Hindernissen und ausbleibenden Befehlen |
 | `SLAM` | `SLAM.py` | Empfängt die Karte und prüft periodisch, ob sie sich geändert hat. Berechnet selbst kein SLAM |
 | `slam_toolbox` | externes Paket | Erstellt die Karte und schätzt die Position |
-| `lidar_monitor` | `lidar_monitor.py`| Zeigt die Anzahl gültiger LiDAR-Messpunkte, den Abstand und den Winkel zum nächsten Objekt, die Abstände in vier Richtungen und die gefahrene Strecke im Terminal an.
-| `camera_viewer` | `camera_viewer.py` | Zeigt einmal pro Sekunde ein Kamerabild an und ermöglicht das Speichern des aktuellen Bildes per Tastendruck
-
+| `lidar_monitor` | `lidar_monitor.py`| Zeigt die Anzahl gültiger LiDAR-Messpunkte, den Abstand und den Winkel zum nächsten Objekt, die Abstände in vier Richtungen und die gefahrene Strecke im Terminal an.|
+| `camera_viewer` | `camera_viewer.py` | Zeigt einmal pro Sekunde ein Kamerabild an und ermöglicht das Speichern des aktuellen Bildes per Tastendruck|
+| `keyboard_teleop`| `keyboard_teleop` | Ermöglicht es dem Roboter durch Tasteninputs zu fahren |
 
 ### Topics
 
@@ -45,6 +45,9 @@ Team: Talha Zengin, Kenan Pipic, Emir Alici, Muhammet  · Stand: 31.12.2026
 | `SLAM` | `save_interval_sec` | 30.0 | Prüfintervall der Karte (s) |
 | `camera_viewer` | `image_topic` | `/camera/image_raw` | Über welche Schnittstelle das Bild empfangen werden soll|
 | `camera_viewer` | `image_type` | `Image` | Bildtyp (Image oder CompressedImage) |
+|`keyboard_teleop`| `linear_speed` | 0.15 | Startgeschwindigkeit in m/s|
+|`keyboard_teleop`| `angular_speed` | 1.0 | Drehgeschwindigkeit in rad/s|
+
 
 ### TF-Frames
 
@@ -90,6 +93,8 @@ Das befindet sich im Toolbox.
 | Muahmmet Altuntas | SLAM | -- |
 | Kenan Pipic | Lidar Daten |--|
 | Kenan Pipic | Kammera Integration |--|
+| Emir Alici | Tastatursteuerung |--|
+| Emir Alici | Karte zeichnen |--|
 
 ## 7. Reflexion
 
